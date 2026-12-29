@@ -24,6 +24,7 @@ started once, then this image was flashed with `fastboot flash recovery`:
 | Clock | OK | set from `/data/vendor/time/ats_2` after the pattern |
 | `recovery.log` | OK | no `ERROR` line |
 | Files tab, MTP | OK | |
+| USB-OTG storage | OK | |
 | `nano` in the terminal | OK | first build that contains its settings and the terminal descriptions |
 | `recovery-inspect.ps1` 2026.11.09 | OK | all groups OK |
 | `patch-check.ps1 -Zip` with the 20261228 zip | OK | RESULT: match, no rebuild needed |
