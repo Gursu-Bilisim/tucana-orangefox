@@ -165,9 +165,13 @@ entered on the same page with a keyboard.
 
 4. `Swipe to Install`. During the LineageOS zip the log shows `BiTGApps Backup Complete` before
    the partitions are written and `BiTGApps Restore Complete` after them (`MicroG Backup Complete`
-   on the microG phone): the add-on's OTA survival script carries it over. Both test phones
-   installed the add-on zip again in the same queue; whether the carried-over copy alone is enough
-   was not tested.
+   on the microG phone): the add-on's OTA survival script carries it over. Install the add-on zip
+   again in the same queue anyway. The survival script of the microG installer
+   (`70-fakegapps.sh`, 20260822) restores the apps, libraries and permission files, but not what
+   the installer changes in the ROM: `enforce` to `log` for privileged app permissions in
+   `build.prop`, the battery-saver entries for GMS, and `runtime.sh` / `runtime.rc`. With
+   `enforce`, a privileged permission missing from the allowlist keeps Android from starting.
+   Accounts and app data stay.
 
    <img src="docs/update/orangefox-install-log.jpg" width="240" alt="Installing file 2 of 2; log of the LineageOS zip with BiTGApps Backup Complete and BiTGApps Restore Complete"> <img src="docs/update/orangefox-install-done.jpg" width="240" alt="Install ZIP Successful 2 of 2, Installing Google Apps, Installation complete, Reboot Recovery and Reboot System buttons">
 
@@ -265,6 +269,7 @@ lunch twrp_tucana-eng
 touch bootable/recovery/orangefox.mk
 mka adbd libminuitwrp mount.ntfs fsck.ntfs mkfs.ntfs libntfs-3g libfuse-lite
 P=out/target/product/tucana
+mkdir -p $P/recovery/root/system/{lib64,bin}
 cp $P/system/lib64/{libminuitwrp,libntfs-3g,libfuse-lite}.so $P/recovery/root/system/lib64/
 cp $P/system/bin/{mount,fsck,mkfs}.ntfs $P/recovery/root/system/bin/
 rm -f $P/recovery.img $P/ramdisk-recovery.img $P/ramdisk-recovery.cpio
@@ -274,6 +279,11 @@ mka recoveryimage
 Run the commands on separate lines: `source build/envsetup.sh` can return a non-zero status, so
 a chain joined with `&&` stops after it. The output is
 `out/target/product/tucana/OrangeFox-*-tucana.img` and `.zip`.
+
+For a release, delete `out/target/product/tucana` before step 4. The post-install commands that
+fill the ramdisk do not run again in an incremental build, so the ramdisk can end up with a mix of
+old and new libraries. The full product build also adds `/file_contexts`, `system/etc/nano` and
+`system/etc/terminfo`, which incremental builds of this tree lacked.
 
 Why the extra lines:
 

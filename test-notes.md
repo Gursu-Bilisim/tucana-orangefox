@@ -5,14 +5,54 @@ stops until the SHA-256 of the image to be published is recorded here.
 
 | Item | Value |
 |---|---|
-| Device | Mi Note 10 and Mi Note 10 Pro, tucana |
-| ROM | lineage-23.2-20261026-NIGHTLY-tucana (Android 16) |
-| Security patch (system / vendor) | 2026-10-01 / 2022-04-01 |
-| Kernel (from the ROM boot.img) | 4.14.357-openela-perf-ge03e5ba22586, built 26 Oct 2026 |
+| Device | Mi Note 10 Pro, tucana (the Mi Note 10 was not updated for this release) |
+| ROM | lineage-23.2-20261228-nightly-tucana (Android 16), updated from 20261026 without wiping |
+| Security patch (system / vendor) | 2026-12-01 / 2022-04-01 |
+| Kernel (from the ROM boot.img) | 4.14.357-openela-perf-ge03e5ba22586, built 28 Dec 2026 |
 | Lock screen | pattern |
-| Image SHA-256 | 49597d6ed1fc4572e59e42329db5d1e653911130b51c76a5a5c51154aa1ad18f |
+| Image SHA-256 | d8d2f1af673716a3c90da14940cd307bfbfb98f2231b869e7b3c076397dec685 |
 
-Tests with this image (9 November 2026, both phones, flashed with `fastboot flash recovery`):
+Tests with this image (29 December 2026). The ROM was installed with v2026.11.09, Android was
+started once, then this image was flashed with `fastboot flash recovery`:
+
+| Test | Result | Notes |
+|---|---|---|
+| ROM update from OrangeFox v2026.11.09 | OK | queue: LineageOS 20261228 zip, BiTGApps microG installer; then the FolkPatch-patched 20261228 boot image to Boot. Android started with root |
+| Decrypt /data, pattern | OK | after a tap on the screen; `User 0 Decrypted Successfully` in `recovery.log` |
+| Recovery partition | OK | same SHA-256 as the image |
+| `checkin` label after decrypting in the recovery | OK | `s0:c512,c768` and `sys.user.0.ce_available` `true` in Android before and after; no `Relabelling`, `Failed to prepare user` or `vold_prepare` denial in logcat |
+| Clock | OK | set from `/data/vendor/time/ats_2` after the pattern |
+| `recovery.log` | OK | no `ERROR` line |
+| Files tab, MTP | OK | |
+| `nano` in the terminal | OK | first build that contains its settings and the terminal descriptions |
+| `recovery-inspect.ps1` 2026.11.09 | OK | all groups OK |
+| `patch-check.ps1 -Zip` with the 20261228 zip | OK | RESULT: match, no rebuild needed |
+
+What changed from v2026.11.09:
+
+- Security patch 2026-12-01; `kernel` and `dtbo.img` from lineage-23.2-20261228 (`dtb.img` is
+  unchanged).
+- `BoardConfig.mk`: `armv8-2a`, `cortex-a76` and `cortex-a55` instead of `armv8-a`, `kryo300` and
+  `cortex-a75`.
+- Built after deleting `out/target/product/tucana`. The earlier releases came from incremental
+  builds and lacked `/file_contexts`, `system/etc/nano` and `system/etc/terminfo`.
+- `system_vold.diff`: one more change, made for jackpotlte and without effect on tucana (see
+  `recovery-patches/README.md`).
+
+Earlier builds of this tree and how each differs from the one above it:
+
+- v2026.11.09 (SHA-256 49597d6ed1fc4572e59e42329db5d1e653911130b51c76a5a5c51154aa1ad18f): security
+  patch 2026-10-01, see the list above.
+- v2026.10.21-r3 (SHA-256 8a2549d31a2834e4151a1f0b7accbde479e5d43c9ea48ec5670658ea7be00fca): every
+  session that decrypted the user's storage relabelled `/data/misc_ce/0/checkin` to `s0`; persist was mounted
+  without the check.
+- v2026.10.21-r2 (SHA-256 29e4fd6165eb4c33c5234ec41815ce5ee2073bc2afa70726b1123f9139f39f91): in addition,
+  the show-password touch area is missing.
+- v2026.10.21 (SHA-256 c33c7c30c14928a89443319198ce4f5f7bb1a85592f0c3a473ab87f94a4ed59b): in addition,
+  `TARGET_RECOVERY_QCOM_RTC_FIX` is missing.
+
+Tests with v2026.11.09 (9 November 2026, lineage-23.2-20261026, both phones, flashed with
+`fastboot flash recovery`):
 
 | Test | Result | Notes |
 |---|---|---|
@@ -21,20 +61,6 @@ Tests with this image (9 November 2026, both phones, flashed with `fastboot flas
 | persist mount | OK | `/dev/block/by-name/persist` mounted read-only at `/mnt/vendor/persist`; no `ERROR` line in `recovery.log` (Mi Note 10 Pro) |
 | `recovery-inspect.ps1` 2026.11.09 | OK | all groups OK (PowerShell 7.6.9) |
 | `patch-check.ps1 -Zip` with the 20261026 zip | OK | RESULT: match, no rebuild needed (PowerShell 7.6.9) |
-
-What changed from v2026.10.21-r3: the shared `system/vold` patch (no `restorecon` over `misc_ce`
-after the CE key is installed), the persist mount check, and the minuitwrp changes made for
-gts7xlwifi (see `recovery-patches/README.md`). The device tree is unchanged.
-
-Earlier builds of this tree and how they differ from this image:
-
-- v2026.10.21-r3 (SHA-256 8a2549d31a2834e4151a1f0b7accbde479e5d43c9ea48ec5670658ea7be00fca): every
-  session that decrypted the user's storage relabelled `/data/misc_ce/0/checkin` to `s0`; persist was mounted
-  without the check.
-- v2026.10.21-r2 (SHA-256 29e4fd6165eb4c33c5234ec41815ce5ee2073bc2afa70726b1123f9139f39f91): in addition,
-  the show-password touch area is missing.
-- v2026.10.21 (SHA-256 c33c7c30c14928a89443319198ce4f5f7bb1a85592f0c3a473ab87f94a4ed59b): in addition,
-  `TARGET_RECOVERY_QCOM_RTC_FIX` is missing.
 
 Tests with v2026.10.21-r3:
 
