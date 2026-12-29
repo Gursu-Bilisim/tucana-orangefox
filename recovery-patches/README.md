@@ -81,6 +81,9 @@ the Apache License 2.0, and so are these changes.
   (made for gts7xlwifi, whose ROM verifies the lock screen credential in the QSEE MDFPP
   gatekeeper). tucana has no `mdfpp` instance and keeps the old behaviour (`tryGetService` does
   not wait).
+- `KeyUtil.cpp`: the session keyring `fscrypt` is created when it is missing, instead of failing
+  with `Unable to find device keyring` (made for jackpotlte, whose `/data` uses FBE v1). On tucana
+  the keyring is already there when `/data` is decrypted, so nothing changes.
 
 ## Applying
 
