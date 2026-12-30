@@ -5,7 +5,7 @@ stops until the SHA-256 of the image to be published is recorded here.
 
 | Item | Value |
 |---|---|
-| Device | Mi Note 10 Pro, tucana (the Mi Note 10 was not updated for this release) |
+| Device | Mi Note 10 Pro, tucana; Mi Note 10 after publishing (see below) |
 | ROM | lineage-23.2-20261228-nightly-tucana (Android 16), updated from 20261026 without wiping |
 | Security patch (system / vendor) | 2026-12-01 / 2022-04-01 |
 | Kernel (from the ROM boot.img) | 4.14.357-openela-perf-ge03e5ba22586, built 28 Dec 2026 |
@@ -28,6 +28,17 @@ started once, then this image was flashed with `fastboot flash recovery`:
 | `nano` in the terminal | OK | first build that contains its settings and the terminal descriptions |
 | `recovery-inspect.ps1` 2026.11.09 | OK | all groups OK |
 | `patch-check.ps1 -Zip` with the 20261228 zip | OK | RESULT: match, no rebuild needed |
+
+Mi Note 10, tested on 30 December 2026, after the release was published. ROM lineage-23.2-20261228,
+installed with v2026.11.09; this image was flashed from the same OrangeFox session to the Recovery
+partition, as the last step before `Reboot System`:
+
+| Test | Result | Notes |
+|---|---|---|
+| Android start after the update | OK | with root |
+| Recovery partition | OK | same SHA-256 as the image |
+| Decrypt /data, pattern | OK | |
+| `checkin` label after decrypting in the recovery | OK | `s0:c512,c768` in OrangeFox and in Android afterwards; `sys.user.0.ce_available` `true`; no `Relabelling`, `Failed to prepare user` or `vold_prepare` denial in logcat |
 
 What changed from v2026.11.09:
 

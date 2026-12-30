@@ -214,18 +214,33 @@ With root, the root manager should report that it works (FolkPatch: `Working`).
 
 ### When the security patch changes
 
-If patch-check reports `RESULT: mismatch`, wait for an OrangeFox image built for the new build,
-then:
+If patch-check reports `RESULT: mismatch`, wait for an OrangeFox image built for the new build.
+The new OrangeFox may be written early, but it must not be started before the new ROM has started
+once: that first start upgrades the `/data` keys to the new values.
 
-1. Install the ROM and add-ons with the OrangeFox image that matches the current ROM (steps 1
-   to 5).
-2. `Reboot System` and let the new ROM start once. It upgrades the `/data` keys to the new
-   values.
-3. Flash the OrangeFox image that matches the new build: `fastboot flash recovery <OrangeFox .img>`
-   from the bootloader, or from the older OrangeFox with `Flash Image File`, partition
-   `Recovery`. At this point the older OrangeFox can no longer unlock `/data`, so `/sdcard` is not
-   readable there: put the image on a USB stick, or `adb push <OrangeFox .img> /tmp/` (kept in RAM
-   until reboot).
+In one OrangeFox session, without fastboot (Mi Note 10, 20261026 to 20261228, 30 December 2026):
+
+1. Copy the new OrangeFox `.img` to the phone together with the other files (step 1) and compare
+   its SHA-256 with `SHA256SUMS`.
+2. Install the ROM and add-ons, and the patched boot image if you use root, with the OrangeFox
+   that is on the phone now (steps 3 to 6).
+3. Last, flash the new OrangeFox image: `Files`, `/sdcard/Download`, the OrangeFox `.img`,
+   partition `Recovery` (not `Boot`, not `Super`), `Swipe to install Image`.
+4. `Reboot System`, not `Reboot Recovery`. Let Android start and unlock it once. After that the
+   new OrangeFox can be used.
+
+If Android does not start, do not enter the recovery. From the bootloader, `fastboot flash boot
+<unpatched boot.img>` of the new build removes root as a possible cause.
+
+With fastboot (Mi Note 10 Pro, same builds, 29 December 2026):
+
+1. Install the ROM and add-ons with the OrangeFox that is on the phone now (steps 1 to 6).
+2. `Reboot System` and let the new ROM start once.
+3. `adb reboot bootloader`, then `fastboot flash recovery <OrangeFox .img>`.
+
+If the new ROM has already started and you want to flash from the older OrangeFox, that OrangeFox
+can no longer unlock `/data`, so `/sdcard` is not readable there: put the image on a USB stick, or
+`adb push <OrangeFox .img> /tmp/` (kept in RAM until reboot).
 
 Booting the newer OrangeFox while the older ROM is still installed can upgrade the key, after
 which that ROM cannot unlock `/data`.
