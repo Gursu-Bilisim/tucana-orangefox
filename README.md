@@ -8,9 +8,10 @@ dynamic partitions, for LineageOS. Installed to the recovery partition.
 - Keymaster binds the metadata encryption key to the Android version and security patch level.
   The recovery must report the same values as the ROM's `boot.img`. With a lower patch level
   `/data` stays encrypted (keymaster error -38); with a higher one keymaster may upgrade the key,
-  after which the ROM can no longer unlock `/data`. Run `patch-check.ps1` before flashing.
-- With spoofing modules `getprop` may show a fake patch level; `patch-check.ps1` reads the boot
-  image header instead.
+  after which the ROM can no longer unlock `/data`. Check the image against your ROM before
+  flashing: [Before installing: check the recovery](#before-installing-check-the-recovery).
+- With spoofing modules `getprop` may show a fake patch level; PatchCheck and `patch-check.ps1` read
+  the boot image header instead.
 - The tucana bootloader does not act on `fastboot reboot recovery`. After flashing, hold
   Power + Volume Up to boot into recovery.
 - Do not use Fix Contexts or other functions that relabel `/data`. The recovery's Android 12
@@ -61,22 +62,42 @@ lineage-23.2-20261026 with OrangeFox v2026.10.21-r3 on 30 October 2026. One phon
 (Google Apps, CORE), the other the BiTGApps microG installer; both were rooted with FolkPatch.
 The pictures are from that update.
 
-### Before installing: patch-check
+### Before installing: check the recovery
 
-On the computer:
+Check whether your OrangeFox image fits the new LineageOS build before you install the build.
+
+**Recommended: PatchCheck**, an app for Windows and Android. Download it from
+[PatchCheck releases](https://github.com/Gursu-Bilisim/PatchCheck/releases): the zip of the
+`windows-v…` release (needs the
+[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)) or the APK of the
+`android-v…` release (Android 8.0 or later, no root). It only reads the files and flashes nothing.
+
+1. Choose the whole LineageOS zip as the ROM. A bare `boot.img` does not say which device it is
+   for, so it cannot give a green result.
+2. Choose your OrangeFox `.img` or `.zip` as the recovery.
+3. Read the card:
+
+| Card | What to do |
+|---|---|
+| Green: `This image fits this ROM.` | Continue with step 1; OrangeFox stays as it is. |
+| Yellow: `This recovery cannot decrypt /data on this ROM. Wait for an image built for this ROM.` | The new build has a later security patch month or Android version. Follow [When the security patch changes](#when-the-security-patch-changes). |
+| Red: `Do not flash: ...` | The image is for another device, or it reports a later security patch month or Android version than the ROM. Do not flash it on this ROM. |
+
+**Alternative: the script** `patch-check.ps1` from this repository, on a Windows computer:
 
 ```
 powershell -ExecutionPolicy Bypass -File patch-check.ps1 -Zip <new LineageOS zip> -RecoveryImg <your OrangeFox .img | .zip>
 ```
 
-The tucana zip has `boot.img` at its root, so no payload tool is needed.
+Give the whole LineageOS zip with `-Zip`. With `-BootImg` the script cannot compare the device and
+writes `RESULT: device not compared` instead of a match.
 
 | Line | Meaning |
 |---|---|
 | `Boot header`, `Recovery header` | Android version and security patch month of the new build and of your OrangeFox image. Keymaster binds the `/data` keys to these values. |
 | `ROM fstab`, `Recovery fstab` | `/data` encryption of the new build and of OrangeFox: fscrypt v2 with wrapped keys and metadata encryption in both. If the fscrypt versions differ, `RESULT` is red: OrangeFox cannot unlock `/data`. |
 | `RESULT: match, no rebuild needed` | Both headers carry the same values. Continue with step 1; OrangeFox stays as it is. |
-| `RESULT: mismatch, rebuild with PLATFORM_SECURITY_PATCH := ...` | The new build has another security patch month or Android version. Follow [When the security patch changes](#when-the-security-patch-changes). |
+| `RESULT: mismatch, rebuild with PLATFORM_SECURITY_PATCH := ...` | The two headers carry different values. If the new build has the later security patch month or Android version, follow [When the security patch changes](#when-the-security-patch-changes). |
 
 For lineage-23.2-20261026 and v2026.10.21-r3 the output was:
 
@@ -214,7 +235,8 @@ With root, the root manager should report that it works (FolkPatch: `Working`).
 
 ### When the security patch changes
 
-If patch-check reports `RESULT: mismatch`, wait for an OrangeFox image built for the new build.
+If PatchCheck says that the recovery cannot decrypt `/data` on this ROM, or the script reports
+`RESULT: mismatch`, wait for an OrangeFox image built for the new build.
 The new OrangeFox may be written early, but it must not be started before the new ROM has started
 once: that first start upgrades the `/data` keys to the new values.
 
@@ -331,11 +353,14 @@ set `PLATFORM_SECURITY_PATCH` (and `PLATFORM_VERSION` for a new Android version)
 ## Tools
 
 The two PowerShell scripts are shared by the Gursu-Bilisim OrangeFox repositories (tucana,
-bramble, jackpotlte). They only read files and work in Windows PowerShell 5.1 and PowerShell 7.
+bramble, gts7xlwifi, jackpotlte). They work in Windows PowerShell 5.1 and PowerShell 7 and flash
+nothing.
 
 ### patch-check.ps1
 
-Checks whether a recovery image fits a ROM build before you flash it. For a tucana
+Checks whether a recovery image fits a ROM build before you flash it. The
+[PatchCheck](https://github.com/Gursu-Bilisim/PatchCheck) apps for Windows and Android do the same
+check without a command line; the script is kept in that repository and copied here. For a tucana
 `recovery.img` the verdict comes from the image header: Android version and security patch must
 match the ROM's `boot.img`. The kernel version is shown for information; a kernel difference
 does not block decryption on tucana.
@@ -345,12 +370,13 @@ policy and whether metadata encryption is used. On tucana both read
 differ, the image cannot decrypt `/data` on that ROM.
 
 ```
-powershell -ExecutionPolicy Bypass -File patch-check.ps1 -BootImg <boot.img> -RecoveryImg <OrangeFox .img | .zip>
-powershell -ExecutionPolicy Bypass -File patch-check.ps1 -Zip <ota.zip> -RecoveryImg <OrangeFox .img | .zip>
+powershell -ExecutionPolicy Bypass -File patch-check.ps1 -Zip <LineageOS zip> -RecoveryImg <OrangeFox .img | .zip>
 ```
 
-Optional parameters: `-GoDumper`, `-MikDir` and `-PayloadTool` point to the payload tools,
-`-WorkDir` sets the folder for temporary files (A/B packages only).
+`-BootImg <boot.img>` in place of `-Zip` compares the values only. A bare `boot.img` does not name
+its device, so the result is `device not compared`, never a match.
+
+Optional: `-SaveTo <folder>` also writes the unpatched `boot.img` of the ROM zip to that folder.
 
 ### recovery-inspect.ps1
 

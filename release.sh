@@ -65,13 +65,15 @@ Installed to the recovery partition.
 **Flash only if your ROM reports the same Android version and security patch.** Keymaster binds
 the metadata key to both. With a lower patch level /data stays encrypted (keymaster error -38);
 with a higher one keymaster may upgrade the key, after which the ROM may no longer unlock /data.
-If you use spoofing modules, getprop may show a fake patch level; \`patch-check.ps1\` reads the
-boot image header instead.
+Check the image against your ROM zip first with PatchCheck (Windows and Android):
+https://github.com/Gursu-Bilisim/PatchCheck/releases
+If you use spoofing modules, getprop may show a fake patch level; PatchCheck and
+\`patch-check.ps1\` read the boot image header instead.
 
 - \`.img\`: \`fastboot flash recovery <img>\`, then hold Power + Volume Up to boot into recovery
   (the tucana bootloader does not act on \`fastboot reboot recovery\`)
 - \`.zip\`: install from a running OrangeFox
-- \`patch-check.ps1 -BootImg <ROM boot.img> -RecoveryImg <img>\` or \`-Zip <ota.zip>\`
+- \`patch-check.ps1 -Zip <LineageOS zip> -RecoveryImg <img or zip>\`: the same check as a script
 - \`recovery-inspect.ps1 -Img <img or zip>\`
 
 Source: device tree in this repository at tag $TAG; changes to the OrangeFox/TWRP recovery
